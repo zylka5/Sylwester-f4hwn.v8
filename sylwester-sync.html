@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Sylwester Sync</title>
+<style>
+  :root{
+    --bg:#10151c; --panel:#171e28; --panel2:#1d2634; --line:#2b3748;
+    --ink:#e8eef6; --muted:#93a3b8; --accent:#ffb340; --accent-ink:#241703;
+    --ok:#3ddc84; --err:#ff6b6b; --lcd:#0a1410; --lcd-ink:#7dffb0;
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg:#e9edf2; --panel:#ffffff; --panel2:#f2f5f9; --line:#cfd8e3;
+      --ink:#16202e; --muted:#5b6b80; --accent:#e8890c; --accent-ink:#ffffff;
+      --ok:#0c8a4d; --err:#c62f2f; --lcd:#10231a; --lcd-ink:#7dffb0;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-sans-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px}
+  .brand{font-size:14px;color:var(--muted);min-width:0;flex:1 1 auto;line-height:1.35}
+  .brand b{color:var(--ink);font-size:17px;letter-spacing:.02em}
+  .lang{display:flex;flex:0 0 auto;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+  .lang button{
+    appearance:none;border:0;background:transparent;color:var(--muted);
+    font:inherit;font-weight:700;font-size:14px;padding:0 15px;min-height:40px;min-width:48px;cursor:pointer;
+  }
+  .lang button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .lcd{
+    background:var(--lcd);border:1px solid var(--line);border-radius:var(--radius);
+    padding:22px 18px 18px;text-align:center;color:var(--lcd-ink);
+    box-shadow:inset 0 0 40px rgba(0,0,0,.55);
+  }
+  .lcd .time{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:clamp(52px,15vw,96px);font-weight:700;line-height:1;letter-spacing:.04em;
+    font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(125,255,176,.35);
+  }
+  .lcd .date{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;opacity:.85;margin-top:8px}
+  .phase{height:5px;background:rgba(125,255,176,.18);border-radius:99px;margin:16px 4px 4px;overflow:hidden}
+  .phase i{display:block;height:100%;width:0;background:var(--lcd-ink);border-radius:99px}
+  .packet{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+    color:var(--muted);text-align:center;margin:10px 0 0;word-break:break-all;
+  }
+  .packet b{color:var(--ink);font-weight:600}
+  section{margin-top:22px}
+  h2{font-size:15px;margin:0 0 10px;letter-spacing:.01em}
+  ol.steps{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  ol.steps li{
+    display:flex;gap:12px;align-items:flex-start;background:var(--panel);
+    border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;font-size:15px;line-height:1.45;
+  }
+  ol.steps .n{
+    flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--panel2);
+    border:1px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px;margin-top:1px;
+  }
+  kbd{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+    background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:6px;padding:1px 7px;white-space:nowrap;
+  }
+  .conn{display:grid;gap:10px}
+  @media (min-width:640px){.conn{grid-template-columns:repeat(3,1fr)}}
+  .conn button{
+    appearance:none;font:inherit;text-align:left;cursor:pointer;color:var(--ink);
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;min-height:64px;display:grid;gap:3px;align-content:start;
+  }
+  .conn button:hover:not(:disabled){border-color:var(--accent)}
+  .conn button:disabled{opacity:.45;cursor:not-allowed}
+  .conn button.active{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+  .conn .t{font-weight:700;font-size:15px}
+  .conn .d{font-size:13px;color:var(--muted);line-height:1.4}
+  .conn .api{font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--muted)}
+  .statusrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .pill{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;
+    border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:7px 14px;min-height:36px;
+  }
+  .pill i{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+  .pill.on i{background:var(--ok)}
+  .pill.ready i{background:var(--accent)}
+  .pill.err i{background:var(--err)}
+  .syncbtn{
+    appearance:none;font:inherit;cursor:pointer;border:0;border-radius:var(--radius);
+    background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:19px;
+    width:100%;min-height:64px;margin-top:14px;letter-spacing:.01em;
+  }
+  .syncbtn:disabled{opacity:.4;cursor:not-allowed}
+  .discbtn{
+    appearance:none;font:inherit;cursor:pointer;background:transparent;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:40px;font-size:13px;font-weight:600;
+  }
+  .discbtn[hidden]{display:none}
+  .loghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .loghead h2{margin:0}
+  .clearbtn{
+    appearance:none;font:inherit;cursor:pointer;background:transparent;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:36px;font-size:13px;
+  }
+  .log{
+    margin-top:10px;background:var(--lcd);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 14px;height:190px;overflow-y:auto;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.65;
+    color:#c9d6c5;white-space:pre-wrap;word-break:break-all;
+  }
+  .log .tx{color:var(--accent)}
+  .log .rx{color:var(--lcd-ink)}
+  .log .bad{color:var(--err)}
+  .log .dim{color:#7d8b7a}
+  .note{font-size:13px;color:var(--muted);line-height:1.55;margin-top:18px}
+  footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  footer .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><b>Sylwester Sync</b> · <span data-i18n="subtitle">Quansheng UV-K1 / K5 · F4HWN 8</span></div>
+    <div class="lang" role="group" aria-label="PL / EN">
+      <button type="button" id="langPl" aria-pressed="true">PL</button>
+      <button type="button" id="langEn" aria-pressed="false">EN</button>
+    </div>
+  </header>
+
+  <div class="lcd" aria-label="clock">
+    <div class="time" id="clock">--:--:--</div>
+    <div class="date" id="dateLine">----</div>
+    <div class="phase"><i id="phaseBar"></i></div>
+  </div>
+  <p class="packet"><span data-i18n="packetLabel">Pakiet do wysłania:</span> <b id="packetPreview">ZGSYNC1 …</b></p>
+
+  <section>
+    <h2 data-i18n="stepsTitle">Jak zsynchronizować</h2>
+    <ol class="steps">
+      <li><span class="n">1</span><span data-i18n-html="step1"></span></li>
+      <li><span class="n">2</span><span data-i18n="step2"></span></li>
+      <li><span class="n">3</span><span data-i18n-html="step3"></span></li>
+    </ol>
+  </section>
+
+  <section>
+    <h2 data-i18n="connTitle">Połączenie z radiem</h2>
+    <div class="conn">
+      <button type="button" id="btnSerial">
+        <span class="t" data-i18n="serialT">Kabel USB (Serial)</span>
+        <span class="d" data-i18n="serialD">USB-C radia albo kabel CH340 — komputer, 38400 baud</span>
+        <span class="api">Web Serial</span>
+      </button>
+      <button type="button" id="btnUsb">
+        <span class="t" data-i18n="usbT">CH340 przez OTG</span>
+        <span class="d" data-i18n="usbD">Kabel CH340 podłączony do telefonu (Android OTG)</span>
+        <span class="api">WebUSB</span>
+      </button>
+      <button type="button" id="btnBt">
+        <span class="t" data-i18n="btT">Adapter ABBREE BT</span>
+        <span class="d" data-i18n="btD">Bezprzewodowo przez adapter Bluetooth w radiu</span>
+        <span class="api">Web Bluetooth</span>
+      </button>
+    </div>
+
+    <div class="statusrow">
+      <span class="pill" id="statusPill"><i></i><span id="statusText"></span></span>
+      <button type="button" class="discbtn" id="btnDisconnect" hidden data-i18n="disconnect">Rozłącz</button>
+    </div>
+
+    <button type="button" class="syncbtn" id="btnSync" disabled data-i18n="sync">Synchronizuj czas</button>
+  </section>
+
+  <section>
+    <div class="loghead">
+      <h2 data-i18n="logTitle">Dziennik</h2>
+      <button type="button" class="clearbtn" id="btnClear" data-i18n="clear">Wyczyść</button>
+    </div>
+    <div class="log" id="log" aria-live="polite"></div>
+  </section>
+
+  <p class="note" data-i18n="note"></p>
+
+  <footer>
+    <span><span data-i18n="author">Autor</span>: <b>zylka</b></span>
+    <span class="mono">ZGSYNC1 · 38400 baud</span>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* Sylwester Sync — author: zylka
+   Protocol: host sends "ZGSYNC1 YYYY-MM-DD HH:MM:SS\n" (local time).
+   Radio replies "ZGSYNC READY\n", then "ZGSYNC OK ...\n" or "ZGSYNC ERR\n". */
+
+var I18N = {
+  pl: {
+    subtitle: "Quansheng UV-K1 / K5 · F4HWN 8",
+    packetLabel: "Pakiet do wysłania:",
+    stepsTitle: "Jak zsynchronizować",
+    step1: "W radiu otwórz aplikację <b>Sylwester</b>, naciśnij <kbd>7</kbd> <b>Synchronizacja</b>, potem port: <kbd>1</kbd> USB-C albo <kbd>2</kbd> BT / kabel CH340. Firmware pozwala tylko jeden port na uruchomienie aplikacji.",
+    step2: "Połącz się z radiem jednym z przycisków poniżej (kabel USB, CH340 przez OTG albo adapter ABBREE BT).",
+    step3: "Kliknij <b>Synchronizuj czas</b>. Pakiet z czasem następnej pełnej sekundy wychodzi ok. 40 ms przed nią, więc RTC ustawia się co do sekundy.",
+    connTitle: "Połączenie z radiem",
+    serialT: "Kabel USB (Serial)",
+    serialD: "USB-C radia albo kabel CH340 — komputer, 38400 baud",
+    usbT: "CH340 przez OTG",
+    usbD: "Kabel CH340 podłączony do telefonu (Android OTG)",
+    btT: "Adapter ABBREE BT",
+    btD: "Bezprzewodowo przez adapter Bluetooth w radiu",
+    disconnect: "Rozłącz",
+    sync: "Synchronizuj czas",
+    syncing: "Wysyłanie…",
+    logTitle: "Dziennik",
+    clear: "Wyczyść",
+    note: "Uwaga: Web Serial, WebUSB i Web Bluetooth działają tylko w Chrome / Edge, na stronie HTTPS albo localhost. Na iPhonie żadna z tych technologii nie jest dostępna — użyj telefonu z Androidem albo komputera.",
+    author: "Autor",
+    stDisconnected: "Niepołączone",
+    stConnecting: "Łączenie…",
+    stConnected: "Połączono: ",
+    stReady: "Radio gotowe (READY) — kliknij Synchronizuj",
+    stOk: "Zsynchronizowano ✓ ",
+    stErr: "Radio odrzuciło pakiet (ERR)",
+    unsupported: "niedostępne w tej przeglądarce",
+    logReady: "Gotowe. W radiu: Sylwester → 7 Synchronizacja → 1 USB-C albo 2 BT/CH340, potem połącz się tutaj.",
+    logConnecting: "Łączenie: ",
+    logConnected: "Połączono: ",
+    logDisconnected: "Rozłączono.",
+    logSent: "Wysłano",
+    logRadioReady: "Radio czeka na synchronizację (READY).",
+    logRadioOk: "Radio potwierdziło ustawienie RTC (OK).",
+    logRadioErr: "Radio zwróciło ERR — sprawdź, czy ekran synchronizacji jest otwarty, i spróbuj ponownie.",
+    logNoReply: "Brak odpowiedzi radia w ciągu 5 s. Sprawdź port w radiu (7 → 1 USB-C / 2 BT); inny port wymaga restartu aplikacji Sylwester.",
+    logError: "Błąd: ",
+    logCancelled: "Anulowano wybór urządzenia.",
+    viaSerial: "USB Serial 38400",
+    viaUsb: "CH340 (WebUSB)",
+    viaBt: "ABBREE BT",
+    logNoReady: "Nie widzę READY z radia — czy w Sylwesterze wybrany jest ten port (7 → 1/2)? Wysyłam mimo to.",
+    logRxBytes: "Odebrano z radia łącznie: "
+  },
+  en: {
+    subtitle: "Quansheng UV-K1 / K5 · F4HWN 8",
+    packetLabel: "Packet to send:",
+    stepsTitle: "How to sync",
+    step1: "On the radio open the <b>Sylwester</b> app, press <kbd>7</kbd> <b>Sync time</b>, then the port: <kbd>1</kbd> USB-C or <kbd>2</kbd> BT / CH340 cable. The firmware allows only one port per app run.",
+    step2: "Connect to the radio with one of the buttons below (USB cable, CH340 over OTG, or the ABBREE BT adapter).",
+    step3: "Click <b>Synchronize time</b>. The packet carries the next whole second and leaves about 40 ms before it, so the RTC lands exactly on the second.",
+    connTitle: "Radio connection",
+    serialT: "USB cable (Serial)",
+    serialD: "Radio USB-C or a CH340 cable — computer, 38400 baud",
+    usbT: "CH340 over OTG",
+    usbD: "CH340 cable plugged into the phone (Android OTG)",
+    btT: "ABBREE BT adapter",
+    btD: "Wireless, via the Bluetooth adapter in the radio",
+    disconnect: "Disconnect",
+    sync: "Synchronize time",
+    syncing: "Sending…",
+    logTitle: "Log",
+    clear: "Clear",
+    note: "Note: Web Serial, WebUSB and Web Bluetooth work only in Chrome / Edge, over HTTPS or localhost. None of them is available on iPhone — use an Android phone or a computer.",
+    author: "Author",
+    stDisconnected: "Not connected",
+    stConnecting: "Connecting…",
+    stConnected: "Connected: ",
+    stReady: "Radio ready (READY) — click Synchronize",
+    stOk: "Synced ✓ ",
+    stErr: "Radio rejected the packet (ERR)",
+    unsupported: "not available in this browser",
+    logReady: "Ready. On the radio: Sylwester → 7 Sync time → 1 USB-C or 2 BT/CH340, then connect here.",
+    logConnecting: "Connecting: ",
+    logConnected: "Connected: ",
+    logDisconnected: "Disconnected.",
+    logSent: "Sent",
+    logRadioReady: "Radio is waiting for sync (READY).",
+    logRadioOk: "Radio confirmed the RTC was set (OK).",
+    logRadioErr: "Radio returned ERR — check the sync screen is open and try again.",
+    logNoReply: "No reply from the radio within 5 s. Check the port on the radio (7 → 1 USB-C / 2 BT); the other port needs a Sylwester app restart.",
+    logError: "Error: ",
+    logCancelled: "Device selection cancelled.",
+    viaSerial: "USB Serial 38400",
+    viaUsb: "CH340 (WebUSB)",
+    viaBt: "ABBREE BT",
+    logNoReady: "No READY from the radio — is this port chosen in Sylwester (7 → 1/2)? Sending anyway.",
+    logRxBytes: "Received from radio so far: "
+  }
+};
+
+var lang = "pl";
+function t(key){ return I18N[lang][key] || key; }
+
+var $ = function(id){ return document.getElementById(id); };
+var clockEl = $("clock"), dateEl = $("dateLine"), phaseEl = $("phaseBar"),
+    previewEl = $("packetPreview"), logEl = $("log"),
+    pillEl = $("statusPill"), statusEl = $("statusText"),
+    btnSync = $("btnSync"), btnDisc = $("btnDisconnect"),
+    btnSerial = $("btnSerial"), btnUsb = $("btnUsb"), btnBt = $("btnBt");
+
+/* ---------- time formatting ---------- */
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function fmtDateTime(d){
+  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) +
+         " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+function nextTarget(nowMs){
+  /* timestamp of the NEXT whole second, at least ~400 ms ahead */
+  return Math.ceil((nowMs + 400) / 1000) * 1000;
+}
+
+function tickClock(){
+  var now = new Date();
+  clockEl.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+  dateEl.textContent = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  phaseEl.style.width = (now.getMilliseconds() / 10) + "%";
+  previewEl.textContent = "ZGSYNC1 " + fmtDateTime(new Date(nextTarget(now.getTime())));
+}
+setInterval(tickClock, 50);
+tickClock();
+
+/* ---------- log ---------- */
+function logLine(text, cls){
+  var now = new Date();
+  var stamp = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+  var div = document.createElement("div");
+  if (cls) div.className = cls;
+  div.textContent = "[" + stamp + "] " + text;
+  logEl.appendChild(div);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+$("btnClear").addEventListener("click", function(){ logEl.innerHTML = ""; });
+
+/* ---------- status ---------- */
+var transport = null;      /* {kind, label, write(Uint8Array)->Promise, close()->Promise} */
+var connecting = false;
+var syncTimer = null;
+
+function setStatus(text, mode){
+  statusEl.textContent = text;
+  pillEl.className = "pill" + (mode ? " " + mode : "");
+}
+function refreshButtons(){
+  var has = !!transport;
+  btnSync.disabled = !has || connecting;
+  btnDisc.hidden = !has;
+  [btnSerial, btnUsb, btnBt].forEach(function(b){
+    b.classList.toggle("active", has && b.dataset.kind === transport.kind);
+  });
+}
+
+/* ---------- incoming line parser ---------- */
+var rxBuffer = "";
+var rxBytes = 0;
+var readySeen = false;
+var decoder = new TextDecoder();
+function feedRx(bytes){
+  rxBytes += bytes.length;
+  rxBuffer += decoder.decode(bytes, { stream: true });
+  var idx;
+  while ((idx = rxBuffer.indexOf("\n")) >= 0){
+    var line = rxBuffer.slice(0, idx).replace(/\r$/, "").trim();
+    rxBuffer = rxBuffer.slice(idx + 1);
+    if (line) handleRadioLine(line);
+  }
+  if (rxBuffer.length > 512) rxBuffer = rxBuffer.slice(-256);
+}
+function handleRadioLine(line){
+  if (line.indexOf("ZGSYNC READY") === 0){
+    readySeen = true;
+    logLine("← " + line, "rx");
+    logLine(t("logRadioReady"), "dim");
+    setStatus(t("stReady"), "ready");
+  } else if (line.indexOf("ZGSYNC OK") === 0){
+    logLine("← " + line, "rx");
+    logLine(t("logRadioOk"), "dim");
+    setStatus(t("stOk") + line.slice("ZGSYNC OK".length).trim(), "on");
+    clearTimeout(syncTimer);
+  } else if (line.indexOf("ZGSYNC ERR") === 0){
+    logLine("← " + line, "bad");
+    logLine(t("logRadioErr"), "bad");
+    setStatus(t("stErr"), "err");
+    clearTimeout(syncTimer);
+  } else {
+    logLine("← " + line, "dim");
+  }
+}
+
+/* ---------- shared connect/disconnect ---------- */
+function onConnected(tr){
+  transport = tr;
+  connecting = false;
+  rxBuffer = ""; rxBytes = 0; readySeen = false;
+  setStatus(t("stConnected") + tr.label, "on");
+  logLine(t("logConnected") + tr.label, "rx");
+  refreshButtons();
+}
+function onDisconnected(reason){
+  if (transport && transport.kind === "bt" && reason === "gatt") { /* handled below */ }
+  transport = null;
+  connecting = false;
+  clearTimeout(syncTimer);
+  setStatus(t("stDisconnected"), "");
+  logLine(t("logDisconnected"), "dim");
+  refreshButtons();
+}
+function connectFailed(err){
+  connecting = false;
+  if (err && (err.name === "NotFoundError" || err.name === "AbortError")){
+    logLine(t("logCancelled"), "dim");
+  } else {
+    logLine(t("logError") + (err && err.message ? err.message : err), "bad");
+  }
+  setStatus(transport ? t("stConnected") + transport.label : t("stDisconnected"), transport ? "on" : "");
+  refreshButtons();
+}
+function beginConnect(label){
+  if (connecting) return false;
+  connecting = true;
+  setStatus(t("stConnecting"), "ready");
+  logLine(t("logConnecting") + label, "dim");
+  refreshButtons();
+  return true;
+}
+async function dropCurrent(){
+  if (!transport) return;
+  var tr = transport;
+  transport = null;
+  try { await tr.close(); } catch (e) { /* already gone */ }
+}
+
+btnDisc.addEventListener("click", async function(){
+  await dropCurrent();
+  onDisconnected();
+});
+
+/* ---------- 1. Web Serial ---------- */
+async function connectSerial(){
+  if (!beginConnect(t("viaSerial"))) return;
+  try {
+    var port = await navigator.serial.requestPort();
+    await dropCurrent();
+    await port.open({ baudRate: 38400 });
+    var writer = port.writable.getWriter();
+    var reader = port.readable.getReader();
+    var alive = true;
+    (async function readLoop(){
+      try {
+        while (alive){
+          var res = await reader.read();
+          if (res.done) break;
+          if (res.value && res.value.length) feedRx(res.value);
+        }
+      } catch (e) { /* port closed */ }
+      if (alive && transport && transport.kind === "serial") onDisconnected();
+    })();
+    onConnected({
+      kind: "serial",
+      label: t("viaSerial"),
+      write: function(bytes){ return writer.write(bytes); },
+      close: async function(){
+        alive = false;
+        try { await reader.cancel(); } catch (e) {}
+        try { reader.releaseLock(); } catch (e) {}
+        try { writer.releaseLock(); } catch (e) {}
+        try { await port.close(); } catch (e) {}
+      }
+    });
+  } catch (err) { connectFailed(err); }
+}
+
+/* ---------- 2. WebUSB CH340 (Android OTG) ---------- */
+async function connectUsb(){
+  if (!beginConnect(t("viaUsb"))) return;
+  try {
+    var device = await navigator.usb.requestDevice({
+      filters: [
+        { vendorId: 0x1a86, productId: 0x7523 },
+        { vendorId: 0x1a86, productId: 0x5523 },
+        { vendorId: 0x4348, productId: 0x5523 }
+      ]
+    });
+    await dropCurrent();
+    await device.open();
+    if (device.configuration === null) await device.selectConfiguration(1);
+
+    /* find the bulk interface */
+    var ifaceNum = -1, epIn = -1, epOut = -1;
+    device.configuration.interfaces.forEach(function(iface){
+      iface.alternates.forEach(function(alt){
+        var bi = null, bo = null;
+        alt.endpoints.forEach(function(ep){
+          if (ep.type === "bulk" && ep.direction === "in") bi = ep.endpointNumber;
+          if (ep.type === "bulk" && ep.direction === "out") bo = ep.endpointNumber;
+        });
+        if (bi !== null && bo !== null && ifaceNum < 0){
+          ifaceNum = iface.interfaceNumber; epIn = bi; epOut = bo;
+        }
+      });
+    });
+    if (ifaceNum < 0) throw new Error("CH340: no bulk interface");
+    await device.claimInterface(ifaceNum);
+
+    function vendorOut(request, value, index){
+      return device.controlTransferOut(
+        { requestType: "vendor", recipient: "device", request: request, value: value, index: index });
+    }
+    /* CH340 init @ 38400 baud */
+    var verRes = await device.controlTransferIn(
+      { requestType: "vendor", recipient: "device", request: 0x5F, value: 0, index: 0 }, 2);
+    var ver = (verRes.data && verRes.data.byteLength > 0) ? verRes.data.getUint8(0) : 0;
+    await vendorOut(0xA1, 0, 0);
+    await vendorOut(0x9A, 0x1312, 0x6403 | (ver > 0x27 ? 0x80 : 0));
+    if (ver >= 0x30) await vendorOut(0x9A, 0x2518, 0x00C3);
+    await vendorOut(0xA4, 0xFF9F, 0); /* DTR + RTS */
+
+    var alive = true;
+    (async function readLoop(){
+      while (alive){
+        try {
+          var res = await device.transferIn(epIn, 64);
+          if (res.data && res.data.byteLength){
+            feedRx(new Uint8Array(res.data.buffer, res.data.byteOffset, res.data.byteLength));
+          }
+        } catch (e) {
+          if (!alive) break;
+          try { await device.clearHalt("in", epIn); }
+          catch (e2) {
+            if (alive && transport && transport.kind === "usb") onDisconnected();
+            break;
+          }
+        }
+      }
+    })();
+
+    onConnected({
+      kind: "usb",
+      label: t("viaUsb"),
+      write: async function(bytes){
+        var res = await device.transferOut(epOut, bytes);
+        if (res.status !== "ok") throw new Error("CH340 transferOut: " + res.status);
+      },
+      close: async function(){
+        alive = false;
+        try { await device.releaseInterface(ifaceNum); } catch (e) {}
+        try { await device.close(); } catch (e) {}
+      }
+    });
+  } catch (err) { connectFailed(err); }
+}
+
+/* ---------- 3. ABBREE BT (Web Bluetooth) ---------- */
+var NUS_SERVICE = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+var NUS_RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"; /* write to radio */
+var NUS_TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"; /* notify from radio */
+
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+async function gattWrite(ch, bytes){
+  /* GATT writes: ALWAYS max 20 bytes (ABBREE ffe1 rejects longer),
+     writeWithResponse preferred like the radio-confirmed uploader
+     BT3, 50 ms pause between chunks. */
+  for (var off = 0; off < bytes.length; off += 20){
+    var chunk = bytes.slice(off, off + 20);
+    if (ch.properties.write && ch.writeValueWithResponse){
+      await ch.writeValueWithResponse(chunk);
+    } else if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse){
+      await ch.writeValueWithoutResponse(chunk);
+    } else {
+      await ch.writeValue(chunk);
+    }
+    if (off + 20 < bytes.length) await sleep(50);
+  }
+}
+
+async function connectBt(){
+  if (!beginConnect(t("viaBt"))) return;
+  try {
+    var device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [NUS_SERVICE, 0xFFE0, 0x180F]
+    });
+    await dropCurrent();
+    var server = await device.gatt.connect();
+    var writeChar = null;
+
+    function onNotify(ev){
+      var v = ev.target.value;
+      if (v && v.byteLength) feedRx(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+    }
+    async function watch(ch){
+      if (ch.properties.notify || ch.properties.indicate){
+        ch.addEventListener("characteristicvaluechanged", onNotify);
+        try { await ch.startNotifications(); } catch (e) { /* keep going */ }
+      }
+    }
+
+    var nus = null;
+    try { nus = await server.getPrimaryService(NUS_SERVICE); } catch (e) { nus = null; }
+    if (nus){
+      writeChar = await nus.getCharacteristic(NUS_RX);
+      await watch(await nus.getCharacteristic(NUS_TX));
+    } else {
+      var svc = await server.getPrimaryService(0xFFE0);
+      var chars = await svc.getCharacteristics();
+      var byShort = {};
+      chars.forEach(function(ch){
+        var m = /0000([0-9a-f]{4})-/.exec(ch.uuid);
+        if (m) byShort[m[1]] = ch;
+      });
+      logLine("BT chars: " + Object.keys(byShort).join(" "), "dim");
+      for (var i = 0; i < chars.length; i++) await watch(chars[i]);
+      /* ABBREE auth: ff31, 20 bytes — 0x3F x4, byte4 = 3 (38400 baud), rest random < 99 */
+      if (byShort["ff31"]){
+        var auth = new Uint8Array(20);
+        auth[0] = auth[1] = auth[2] = auth[3] = 0x3F;
+        auth[4] = 3;
+        for (var j = 5; j < 20; j++) auth[j] = Math.floor(Math.random() * 99);
+        await gattWrite(byShort["ff31"], auth);
+        logLine("BT auth FF31 selector 3 (38400)", "dim");
+        await sleep(1000);
+      }
+      writeChar = byShort["ffe1"] || byShort["ff32"] || null;
+      if (!writeChar) throw new Error("BT: no write characteristic (ff32/ffe1)");
+    }
+
+    device.addEventListener("gattserverdisconnected", function(){
+      if (transport && transport.kind === "bt") onDisconnected("gatt");
+    });
+
+    onConnected({
+      kind: "bt",
+      label: t("viaBt") + (device.name ? " (" + device.name + ")" : ""),
+      write: function(bytes){ return gattWrite(writeChar, bytes); },
+      close: async function(){
+        try { if (device.gatt.connected) device.gatt.disconnect(); } catch (e) {}
+      }
+    });
+  } catch (err) { connectFailed(err); }
+}
+
+btnSerial.dataset.kind = "serial";
+btnUsb.dataset.kind = "usb";
+btnBt.dataset.kind = "bt";
+btnSerial.addEventListener("click", connectSerial);
+btnUsb.addEventListener("click", connectUsb);
+btnBt.addEventListener("click", connectBt);
+
+/* ---------- synchronize ---------- */
+btnSync.addEventListener("click", async function(){
+  if (!transport || connecting) return;
+  var tr = transport;
+  btnSync.disabled = true;
+  btnSync.textContent = t("syncing");
+  try {
+    var target = nextTarget(Date.now());
+    var wait = (target - 40) - Date.now();
+    if (wait > 0) await sleep(wait);
+    if (!readySeen) logLine(t("logNoReady"), "bad");
+    var line = "ZGSYNC1 " + fmtDateTime(new Date(target)) + "\n";
+    await tr.write(new TextEncoder().encode(line));
+    logLine("→ " + line.trim(), "tx");
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){
+      logLine(t("logNoReply"), "bad");
+      logLine(t("logRxBytes") + rxBytes + " B", "dim");
+    }, 5000);
+  } catch (err) {
+    logLine(t("logError") + (err && err.message ? err.message : err), "bad");
+  } finally {
+    btnSync.textContent = t("sync");
+    refreshButtons();
+  }
+});
+
+/* ---------- language ---------- */
+function applyLang(next){
+  lang = next;
+  document.documentElement.lang = next;
+  $("langPl").setAttribute("aria-pressed", next === "pl" ? "true" : "false");
+  $("langEn").setAttribute("aria-pressed", next === "en" ? "true" : "false");
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    el.textContent = t(el.getAttribute("data-i18n"));
+  });
+  document.querySelectorAll("[data-i18n-html]").forEach(function(el){
+    el.innerHTML = t(el.getAttribute("data-i18n-html"));
+  });
+  if (!transport && !connecting) setStatus(t("stDisconnected"), "");
+  markUnsupported();
+}
+$("langPl").addEventListener("click", function(){ applyLang("pl"); });
+$("langEn").addEventListener("click", function(){ applyLang("en"); });
+
+/* ---------- capability check ---------- */
+function markUnsupported(){
+  var checks = [
+    [btnSerial, "serial" in navigator],
+    [btnUsb, "usb" in navigator],
+    [btnBt, "bluetooth" in navigator]
+  ];
+  checks.forEach(function(pair){
+    var btn = pair[0], ok = pair[1];
+    btn.disabled = !ok;
+    var api = btn.querySelector(".api");
+    var base = api.textContent.split(" · ")[0];
+    api.textContent = ok ? base : base + " · " + t("unsupported");
+  });
+}
+
+applyLang("pl");
+refreshButtons();
+logLine(t("logReady"), "dim");
+</script>
+</body>
+</html>
