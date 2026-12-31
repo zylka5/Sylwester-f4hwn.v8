@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sylwester v2.4 paged: root + 7 leaves (menu/count/fire/toast/edit/sync/sync2), author zylka
+# Sylwester v2.5 paged: root + 7 leaves (menu/count/fire/toast/edit/sync/sync2), author zylka
 set -euo pipefail
 cd "$(dirname "$0")"
 TC="$HOME/workspace/tools/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin"
@@ -20,7 +20,7 @@ for leaf in menu count fire toast edit sync sync2; do
     leaf_$leaf.c -lgcc -o leaf_$leaf.elf
   arm-none-eabi-objcopy -O binary leaf_$leaf.elf leaf_$leaf.bin
 done
-python3 pack_app.py root.bin ../sylwester.app --name Sylwester --ver 2.4 \
+python3 pack_app.py root.bin ../sylwester.app --name Sylwester --ver 2.5 \
   --api-min 5 --vma 0x20000280 --screensaver --require serial \
   --win-size 0x980 \
   --leaf leaf_menu.bin --leaf leaf_count.bin \

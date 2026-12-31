@@ -24,13 +24,22 @@ static void big_digit_w(uint8_t d,int x,int y,int w,int h,int t){
         if(SEG[d%10u]&(0x40u>>i))
             fill_rect(x+R[i][0],y+R[i][1],x+R[i][2],y+R[i][3],true);
 }
-/* delay in slices; returns the key pressed, INVALID if none */
+/* Delay in slices; returns a key only on its fresh press edge,
+ * INVALID if none. get_key() is raw polling (held key code, or
+ * INVALID): there are no press/release/repeat events in the API,
+ * so the previous polled code is latched here across calls.
+ * Holding 5 (or F) therefore toggles exactly once; the next
+ * toggle needs a release (INVALID seen) and a new press. */
 static uint8_t nap_key(uint32_t ms){
+    static uint8_t prev;        /* leaf reload re-inits to 0 */
     while(ms){
         uint8_t k=A->get_key();
-        if(k==APP_KEY_EXIT||k==APP_KEY_MENU||k==APP_KEY_5||
-           k==APP_KEY_6||k==APP_KEY_7||k==APP_KEY_F) return k;
-        if(k==APP_KEY_SAVER||k==APP_KEY_WAKE) A->backlight_update();
+        if(k>=APP_KEY_SAVER) A->backlight_update();
+        else{
+            uint8_t p=prev; prev=k;
+            /* EXIT/MENU/5/6/7/F = bits 13/10/5/6/7/15 */
+            if(k!=p&&k<16u&&((0xA4E0u>>k)&1u)) return k;
+        }
         uint32_t step=ms>20u?20u:ms;
         A->delay_ms(step);
         ms-=step;

@@ -1,10 +1,33 @@
-# Sylwester 2.4 — F4HWN Fusion v8 overlay (autor: zylka)
+# Sylwester 2.5 — F4HWN Fusion v8 overlay (autor: zylka)
+
+## Linki / Links
+- **Pobierz skompilowaną aplikację Sylwester 2.5 (.app, 14184 B):**
+  https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-download.html
+  (jeden klik; binarny .app jest osadzony w stronie jako base64,
+  bo konektor GitHub przyjmuje tylko pliki tekstowe UTF-8;
+  ta sama apka jako tekst: `sylwester.app.b64` w repo,
+  SHA-256 `d7edfe7dc17752caeef9a0c581adf282758cd6a905e43b8a698a38532e61767d`)
+- **Synchronizacja czasu (HTML):**
+  https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-sync.html
+- **Repozytorium:** https://github.com/zylka5/Sylwester-f4hwn.v8
 
 Paged app (API 5, header v2, cap SERIAL): root 1628 B + 7 liści
 (menu / odliczanie / fajerwerki / toasty / ustaw czas / sync wybór
 / sync nasłuch, okno 2432 B), **14184 B, 5 stron puli**
 (aktualizacja po nazwie z 2.3 netto 0 stron).
 **Radio-nieprzetestowane.**
+
+## Co nowego w 2.5
+- **Klawisz 5 bez repetycji**: jedno fizyczne naciśnięcie 5 =
+  jedno przełączenie widoku odliczania (napis dd hh:mm:ss <->
+  szczegóły). Przytrzymanie klawisza nie przełącza widoku
+  wielokrotnie; następne przełączenie dopiero po zwolnieniu
+  klawisza i ponownym naciśnięciu. API F4HWN 8 daje tylko
+  surowe odpytywanie `get_key()` (kod trzymanego klawisza albo
+  INVALID, bez zdarzeń press/release/repeat), więc apka sama
+  wykrywa zbocze naciśnięcia. Ta sama poprawka obejmuje F
+  (PL/EN) na ekranie odliczania. Reszta funkcji bez zmian z 2.4,
+  rozmiar bez zmian: 14184 B, 5 stron puli.
 
 ## Co nowego w 2.4
 - **Automatyczny start 10 s przed północą**: gdy apka jest otwarta
@@ -67,6 +90,7 @@ Paged app (API 5, header v2, cap SERIAL): root 1628 B + 7 liści
 Menu:
 - MENU: odliczanie 10..0 wielkimi cyframi + beepy, potem fajerwerki
 - 5: odliczanie dd hh:mm:ss do północy (RTC), 5 jeszcze raz = szczegóły
+  (pojedyncze naciśnięcie, przytrzymanie bez repetycji)
 - 6: ustaw czas i datę; 7: synchronizacja ZGSYNC
 - `*`: same fajerwerki; 1/2/3: fajerwerki od wybranej melodii
 - PTT: losowy toast; lewo/prawo: przeglądanie toastów
@@ -103,12 +127,34 @@ rozmiarach, preview-2.1.png ekranów
 
 ---
 
-# Sylwester 2.4 — F4HWN Fusion v8 overlay (author: zylka)
+# Sylwester 2.5 — F4HWN Fusion v8 overlay (author: zylka)
+
+## Links
+- **Download the compiled Sylwester 2.5 app (.app, 14184 B):**
+  https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-download.html
+  (one click; the binary .app is embedded in the page as base64
+  because the GitHub connector accepts UTF-8 text files only;
+  same app as text: `sylwester.app.b64` in the repo,
+  SHA-256 `d7edfe7dc17752caeef9a0c581adf282758cd6a905e43b8a698a38532e61767d`)
+- **Time synchronization (HTML):**
+  https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-sync.html
+- **Repository:** https://github.com/zylka5/Sylwester-f4hwn.v8
 
 Paged app (API 5, header v2, cap SERIAL): root 1628 B + 7 leaves
 (menu / countdown / fireworks / toasts / set time / sync choice /
 sync listen, 2432 B window), **14184 B, 5 pool pages**.
 **Not radio-tested.**
+
+## New in 2.5
+- **Key 5 without repeat**: one physical press of 5 toggles the
+  countdown view exactly once (dd hh:mm:ss line <-> details).
+  Holding the key does not toggle repeatedly; the next toggle
+  needs a release and a fresh press. The F4HWN 8 API only offers
+  raw `get_key()` polling (held key code or INVALID, no
+  press/release/repeat events), so the app edge-detects the
+  press itself. The same fix covers F (PL/EN) on the countdown
+  screen. Everything else unchanged from 2.4, same size:
+  14184 B, 5 pool pages.
 
 ## New in 2.4
 - **Automatic start 10 s before midnight**: with the app open
@@ -187,3 +233,7 @@ Sylwester (protokół ZGSYNC, autor: zylka, PL/EN). W radiu:
 Sylwester → **7** → **1** USB-C albo **2** BT/kabel CH340, potem
 na stronie połącz i Synchronizuj. Web Serial/CH340/ABBREE BT,
 wymaga HTTPS/localhost. Zmiana portu wymaga restartu aplikacji.
+Link synchronizacji:
+https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-sync.html
+Pobranie aplikacji:
+https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-download.html
