@@ -1,5 +1,10 @@
 # Sylwester 2.5 — F4HWN Fusion v8 overlay (autor: zylka)
 
+[![Repository views](https://hits.sh/github.com/zylka5/Sylwester-f4hwn.v8.svg?style=flat-square&label=views&color=2ea44f)](https://github.com/zylka5/Sylwester-f4hwn.v8)
+[![Total release downloads](https://img.shields.io/github/downloads/zylka5/Sylwester-f4hwn.v8/total?style=flat-square&label=downloads&color=blue)](https://github.com/zylka5/Sylwester-f4hwn.v8/releases)
+[![GitHub stars](https://img.shields.io/github/stars/zylka5/Sylwester-f4hwn.v8?style=flat-square&label=stars&color=yellow)](https://github.com/zylka5/Sylwester-f4hwn.v8/stargazers)
+[![GitHub forks](https://img.shields.io/github/forks/zylka5/Sylwester-f4hwn.v8?style=flat-square&label=forks&color=orange)](https://github.com/zylka5/Sylwester-f4hwn.v8/forks)
+
 ## Linki / Links
 - **Pobierz skompilowaną aplikację Sylwester 2.5 (.app, 14184 B):**
   https://zylka5.github.io/Sylwester-f4hwn.v8/sylwester-download.html
